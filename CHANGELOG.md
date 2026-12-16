@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ## unreleased
 
 ### Added
+- Revocation form (§ 356a BGB): renders the CAPTCHA widget of the shop's captcha framework
+  (block `captcha_form`, form id `revocation`), like the other protected forms (o3-shop/o3-shop#144)
 - EU guarantee labels (o3-shop/o3-shop#219) parity with o3-theme: durability-guarantee label on the product
   detail page and in the order-confirmation email (HTML + plain), and the legal-guarantee
   notice always visible as its own full-width strip in the footer

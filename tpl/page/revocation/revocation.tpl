@@ -125,7 +125,9 @@
                 </div>
             </div>
 
-            [{* Form-level error (token expired, anti-spam reject). *}]
+            [{block name="captcha_form"}][{if method_exists($oViewConf, 'getCaptchaWidget')}][{$oViewConf->getCaptchaWidget('revocation')}][{/if}][{/block}]
+
+            [{* Form-level error (token expired, anti-spam reject, failed captcha). *}]
             [{if $errors.form}]
                 <div class="alert alert-danger" role="alert">[{oxmultilang ident=$errors.form}]</div>
             [{/if}]
