@@ -13,18 +13,7 @@ module.exports = function (grunt) {
         project: {
             theme: 'wave',
             dev: './',
-            out: './../../../out/',
-            tmp: './../../../tmp/',
-            modules: './../../../modules/',
-        },
-        /**
-         * Clean tmp folders
-         */
-        clean: {
-            options: {
-                'force':true,
-            },
-            src: ['<%= project.tmp %>/*'],
+            out: './out/',
         },
         /**
          * Sass (compile & minify)
@@ -32,8 +21,10 @@ module.exports = function (grunt) {
         sass: {
             dist: {
                 options: {
-                    update: true,
-                    style: 'compressed' /* compressed */
+                    implementation: require('sass'),
+                    style: 'compressed',
+                    quietDeps: true,
+                    silenceDeprecations: ['import', 'global-builtin', 'color-functions', 'slash-div', 'if-function', 'abs-percent']
                 },
                 files: {
                     '<%= project.out %><%= project.theme %>/src/css/styles.css': [
@@ -53,16 +44,6 @@ module.exports = function (grunt) {
                 }
             }
         },
-        postcss: {
-            options: {
-                processors: [
-                    require('autoprefixer')({browsers: ['last 2 versions', 'ie 11']})
-                ]
-            },
-            dist: {
-                src: '<%= project.out %><%= project.theme %>/src/css/styles.css'
-            }
-        },
         uglify: {
             options: {
                 sourceMap: true
@@ -72,8 +53,8 @@ module.exports = function (grunt) {
                     '<%= project.out %><%= project.theme %>/src/js/script.min.js': [
                         '<%= project.dev %>node_modules/jquery/dist/jquery.min.js',
                         '<%= project.dev %>build/js/jquery/patch.js',
-                        '<%= project.dev %>build/vendor/jquery-ui/js/jquery-ui.js',
-                        '<%= project.dev %>node_modules/popper.js/dist/umd/popper.min.js',
+                        '<%= project.dev %>node_modules/jquery-ui/ui/version.js',
+                        '<%= project.dev %>node_modules/jquery-ui/ui/widget.js',
                         '<%= project.dev %>node_modules/bootstrap/dist/js/bootstrap.bundle.js',
                         '<%= project.dev %>build/vendor/jquery-unveil/js/jquery.unveil.js',
                         '<%= project.dev %>build/vendor/jquery-flexslider2/js/jquery.flexslider.js',
@@ -87,16 +68,6 @@ module.exports = function (grunt) {
                 }
             }
         },
-        combine_mq: {
-            new_filename: {
-                options: {
-                    beautify: false,
-                    expand: false
-                },
-                src: '<%= project.out %><%= project.theme %>/src/css/styles.css',
-                dest: '<%= project.out %><%= project.theme %>/src/css/styles.css'
-            }
-        },
         /**
          * Watch files for changes
          */
@@ -107,22 +78,11 @@ module.exports = function (grunt) {
                     reload: true
                 }
             },
-            clean: {
-                files: [
-                    '<%= project.dev %>de/**/*.*','<%= project.dev %>en/**/*.*','<%= project.modules %>**/*.tpl'],
-                tasks:
-                    ['clean'],
-                options:
-                    {
-                        spawn: false,
-                        livereload: true
-                    }
-            },
             sass: {
                 files: [
                     '<%= project.dev %>build/scss/**/*.scss','<%= project.dev %>tpl/**/*.tpl'],
                 tasks:
-                    ['sass', 'postcss', 'combine_mq', 'cssmin', 'clean'],
+                    ['sass', 'postcss', 'cssmin'],
                 options:
                     {
                         spawn: false,
@@ -166,8 +126,30 @@ module.exports = function (grunt) {
     /**
      * Load Grunt plugins
      */
-    require('matchdep').filterDev('grunt-*').forEach(grunt.loadNpmTasks);
+    ['grunt-contrib-copy', 'grunt-contrib-cssmin', 'grunt-contrib-uglify', 'grunt-contrib-watch', 'grunt-sass']
+        .forEach(grunt.loadNpmTasks);
     require('time-grunt')(grunt);
+
+    /**
+     * Autoprefix and merge identical media queries in the compiled CSS.
+     * Plain postcss instead of grunt-postcss (it bundles an outdated postcss).
+     * postcss-combine-media-query replaces the abandoned grunt-combine-mq.
+     */
+    grunt.registerTask('postcss', function () {
+        var done = this.async();
+        var file = grunt.config('project.out') + grunt.config('project.theme') + '/src/css/styles.css';
+        require('postcss')([
+            require('autoprefixer')({overrideBrowserslist: ['last 2 versions', 'ie 11']}),
+            require('postcss-combine-media-query')()
+        ]).process(grunt.file.read(file), {from: file, to: file}).then(function (result) {
+            // dart-sass compressed output starts with a BOM that grunt.file.read strips; keep the encoding explicit.
+            grunt.file.write(file, '@charset "UTF-8";' + result.css);
+            done();
+        }, function (err) {
+            grunt.fail.warn(err);
+            done(false);
+        });
+    });
 
     /**
      * Default task
@@ -177,10 +159,20 @@ module.exports = function (grunt) {
         'copy',
         'sass',
         'postcss',
-        'combine_mq',
         'cssmin',
         'uglify',
-        'clean',
         'watch'
+    ]);
+
+    /**
+     * Build task: regenerate everything in out/ once, without watching
+     * Run `grunt build` (or `npm run build`) on the command line
+     */
+    grunt.registerTask('build', [
+        'copy',
+        'sass',
+        'postcss',
+        'cssmin',
+        'uglify'
     ]);
 };
