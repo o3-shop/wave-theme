@@ -142,7 +142,8 @@ module.exports = function (grunt) {
             require('autoprefixer')({overrideBrowserslist: ['last 2 versions', 'ie 11']}),
             require('postcss-combine-media-query')()
         ]).process(grunt.file.read(file), {from: file, to: file}).then(function (result) {
-            grunt.file.write(file, result.css);
+            // dart-sass compressed output starts with a BOM that grunt.file.read strips; keep the encoding explicit.
+            grunt.file.write(file, '@charset "UTF-8";' + result.css);
             done();
         }, function (err) {
             grunt.fail.warn(err);
