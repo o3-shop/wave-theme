@@ -16,6 +16,15 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Changed
 - footer legal-guarantee notice is always visible instead of behind a click-to-reveal
   (matches o3-theme #49); `_guarantee.scss` re-imported in `style.scss`
+- jQuery 2.2.4 -> 3.7.1 (removed shorthands such as `$(window).load(fn)` must be `.on('load', fn)`) and
+  Bootstrap 4.1.3 -> 4.6.2 in the bundled `script.min.js` / `styles.min.css`
+- reproducible asset build: `package-lock.json`, dart-sass, `npm ci && npm run build` (see `BUILD.md`)
+
+### Removed
+- the full jQuery UI 1.12 build from `script.min.js`: only the widget factory (`$.widget`, `ui/version.js` +
+  `ui/widget.js` of jquery-ui from npm) is bundled now. Modules and child themes that need datepicker, dialog,
+  autocomplete, sortable, effects etc. must ship their own jQuery UI
+- the separate `popper.js` bundle entry; Popper comes with `bootstrap.bundle.js`
 
 ## [v1.1.0] - 2023-04-24
 
